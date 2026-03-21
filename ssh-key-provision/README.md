@@ -330,6 +330,18 @@ The log file `ssh_provision.log` is created in the same directory as the script.
 
 ---
 
+## Security Notes
+
+### `-kp` Passphrase Visibility in Process List
+
+When `-kp` is used, the passphrase is passed to `ssh-keygen` as the `-N` command-line argument. On Linux, command-line arguments are visible in the process list (`ps aux`) for the brief duration of key generation. Any user with permission to inspect processes on the local machine could read the passphrase during that window.
+
+**Risk:** Low in practice — key generation is fast and the window is small — but in shared or multi-user environments the passphrase could be exposed.
+
+**Safer alternative:** Omit `-kp` and let the script generate the key without a passphrase (the default). If a passphrase is required, generate the key manually with `ssh-keygen` first (which prompts interactively without exposing the value in the process list), then pass the public key path to this script with `-k`.
+
+---
+
 ## Notes
 
 - The log file is **appended** on each run — previous results are preserved

@@ -2,11 +2,11 @@
 
 ## =============================================================== ##
 ## Script name     : ssh-key-provision.sh                         ##
-## Script version  : 1.4.1                                         ##
+## Script version  : 1.5.0                                         ##
 ## Script creator  : Szatai Zalán                                  ##
 ## Script created  : 2026.03.04.                                   ##
 ## Last modified by: Szatai Zalán                                  ##
-## Last modified   : 2026.03.19.                                   ##
+## Last modified   : 2026.03.21.                                   ##
 ## =============================================================== ##
 
 #####################################################################
@@ -103,7 +103,7 @@ Notes:
     automatically: the old entry is removed via ssh-keygen -R and the copy
     is retried once. Use -confirm-on-mismatch to require approval first.
   - Both -hn and -l can be used together in one run.
-  - -test and -dry-test can be combined with -parallel for bulk checks.
+  - -test and -dry-test are mutually exclusive. Each can be combined with -parallel individually.
 
 EOF
     exit 0
@@ -142,6 +142,17 @@ while [[ $# -gt 0 ]]; do
             ;;
     esac
 done
+
+if [[ "$TEST_MODE" == "on" && "$DRY_TEST_MODE" == "on" ]]; then
+    echo "${COL_RED}ERROR: -test and -dry-test cannot be used together.${COL_RESET}"
+    echo "Use -test for a connectivity check with network calls, or -dry-test for a plan-only run."
+    exit 1
+fi
+
+if [[ -n "$PARALLEL_MAX" && ! "$PARALLEL_MAX" =~ ^[1-9][0-9]*$ ]]; then
+    echo "${COL_RED}ERROR: -parallel requires a positive integer (got: ${PARALLEL_MAX}).${COL_RESET}"
+    exit 1
+fi
 
 #####################################################################
 ## KEY GENERATION
@@ -440,10 +451,10 @@ wait
 #####################################################################
 THIS_RUN_LOG=$(tail -n "+$((LOG_START_LINE + 1))" "$LOG_FILE" 2>/dev/null)
 
-COUNT_COPIED=$(echo "$THIS_RUN_LOG"  | grep -c "| Status: COPIED"          || true)
-COUNT_EXISTS=$(echo "$THIS_RUN_LOG"  | grep -c "| Status: ALREADY-EXISTS"  || true)
-COUNT_FIXED=$(echo "$THIS_RUN_LOG"   | grep -c "| Status: HOST-KEY-REMOVED" || true)
-COUNT_FAILED=$(echo "$THIS_RUN_LOG"  | grep -c "| Status: FAILED"          || true)
+COUNT_COPIED=$(echo "$THIS_RUN_LOG"  | grep -cF "| Status: COPIED"          || true)
+COUNT_EXISTS=$(echo "$THIS_RUN_LOG"  | grep -cF "| Status: ALREADY-EXISTS"  || true)
+COUNT_FIXED=$(echo "$THIS_RUN_LOG"   | grep -cF "| Status: HOST-KEY-REMOVED" || true)
+COUNT_FAILED=$(echo "$THIS_RUN_LOG"  | grep -cF "| Status: FAILED"          || true)
 
 echo ""
 echo "============================="
